@@ -49,6 +49,12 @@ CI (`.github/workflows/ci.yml`):
 | macOS | Tests excluding desktop, release CLI build, `unix-smoke.sh` |
 | Windows | Tests excluding desktop, `cargo test -p profileport-desktop`, release CLI + desktop builds, `windows-smoke.ps1` |
 
+`.github/workflows/release.yml` runs on `v*` tags: it checks the tag equals
+the `profileport-cli` and `profileport-desktop` versions, calls `ci.yml`
+(which has `workflow_call` for this), and puts the uploaded binaries plus
+`SHA256SUMS` into a draft GitHub Release. Keep the artifact names in `ci.yml`
+in step with the `publish` job. Nothing is code-signed.
+
 Clippy runs on Linux, both natively and for the `x86_64-pc-windows-msvc`
 target (check only; needs `rustup target add x86_64-pc-windows-msvc`). So
 `#[cfg(windows)]` code (`win.rs`, `system/windows.rs`, the `windows-sys` calls)

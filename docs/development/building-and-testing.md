@@ -58,6 +58,37 @@ CI (`.github/workflows/ci.yml`) currently does the following:
 | macOS | Tests excluding desktop, release CLI build, Unix CLI smoke test |
 | Windows | Tests excluding desktop, desktop transfer tests, release CLI and desktop builds, Windows CLI smoke test |
 
+Each run keeps its release binaries as workflow artifacts: the Linux x64 and
+macOS arm64 CLI, and both Windows x64 executables.
+
+## Releases
+
+`.github/workflows/release.yml` runs when a tag starting with `v` is pushed.
+It checks that the tag matches the `profileport-cli` and `profileport-desktop`
+versions in their `Cargo.toml` (tag `v0.2.0` needs version `0.2.0`), runs the
+whole CI workflow above, and then creates a **draft** GitHub Release with:
+
+| File | Contents |
+|---|---|
+| `profileport-<tag>-windows-x64.zip` | `profileport-cli.exe` and `ProfilePort.exe` |
+| `profileport-<tag>-linux-x64.tar.gz` | `profileport-cli`, built on `ubuntu-latest` (needs that glibc or newer) |
+| `profileport-<tag>-macos-arm64.tar.gz` | `profileport-cli` for Apple silicon |
+| `SHA256SUMS` | SHA-256 of the three archives |
+
+To release, bump the versions, merge to `main`, then tag that commit and push
+the tag:
+
+```sh
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+A tag with a hyphen (`v0.2.0-rc.1`) is marked as a pre-release. The draft is
+not visible to others until someone reviews it on GitHub and publishes it.
+
+Not done yet: code signing (Windows SmartScreen will warn), macOS
+notarization (Gatekeeper will block the binary until it is allowed), an
+Intel macOS, ARM64 Windows or Linux desktop build, and an installer.
+
 GitHub-hosted Windows is a Windows runner, not proof of a Windows 10/11 client
 GUI workflow. The scripts exercise real CLI commands, not button clicks.
 `scripts/windows-smoke.ps1` reports PASS/FAIL and known GAP results. It
