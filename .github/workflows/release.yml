@@ -1,0 +1,93 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build, test and smoke-test every platform with
+# the CI workflow, then collect the binaries into a *draft* GitHub Release with
+# SHA-256 checksums. A person reviews the draft and publishes it by hand.
+# The binaries are not code-signed or notarized.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-version:
+    name: Tag matches the crate versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare tag with profileport-cli and profileport-desktop versions
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          want="${TAG#v}"
+          failed=0
+          for crate in profileport-cli profileport-desktop; do
+            have=$(cargo metadata --no-deps --format-version 1 \
+              | jq -r --arg n "$crate" '.packages[] | select(.name == $n) | .version')
+            if [ "$have" != "$want" ]; then
+              echo "::error::Tag $TAG does not match $crate version $have. Bump the version in Cargo.toml or fix the tag."
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+  ci:
+    name: CI
+    needs: check-version
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Draft GitHub Release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Package archives and checksums
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          # Artifacts lose the executable bit on upload; restore it before archiving.
+          for os in linux-x64 macos-arm64; do
+            dir="profileport-$TAG-$os"
+            mkdir "$dir"
+            install -m 755 "artifacts/profileport-cli-$os/profileport-cli" "$dir/profileport-cli"
+            tar -czf "dist/$dir.tar.gz" "$dir"
+          done
+          dir="profileport-$TAG-windows-x64"
+          mkdir "$dir"
+          cp artifacts/profileport-windows-x64/profileport-cli.exe artifacts/profileport-windows-x64/ProfilePort.exe "$dir/"
+          zip -r "dist/$dir.zip" "$dir"
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          prerelease=()
+          case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft "${prerelease[@]}" \
+            --verify-tag \
+            --title "ProfilePort $TAG" \
+            --generate-notes
