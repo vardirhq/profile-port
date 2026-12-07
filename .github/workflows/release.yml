@@ -1,8 +1,10 @@
 name: Release
 
-# Push a tag such as v0.1.0 to build, test and smoke-test every platform with
-# the CI workflow, then collect the binaries into a *draft* GitHub Release with
-# SHA-256 checksums. A person reviews the draft and publishes it by hand.
+# Push a tag such as v0.1.0, or create a release for a new tag on GitHub
+# (which pushes the tag), to build, test and smoke-test every platform with
+# the CI workflow. The binaries and SHA-256 checksums then go onto the
+# release for that tag if one exists, or else into a new *draft* release
+# that a person reviews and publishes by hand.
 # The binaries are not code-signed or notarized.
 
 on:
@@ -35,7 +37,7 @@ jobs:
             have=$(cargo metadata --no-deps --format-version 1 \
               | jq -r --arg n "$crate" '.packages[] | select(.name == $n) | .version')
             if [ "$have" != "$want" ]; then
-              echo "::error::Tag $TAG does not match $crate version $have. Bump the version in Cargo.toml or fix the tag."
+              echo "::error::Tag $TAG does not match $crate version $have. Set version under [workspace.package] in the root Cargo.toml, or fix the tag."
               failed=1
             fi
           done
@@ -77,12 +79,19 @@ jobs:
           zip -r "dist/$dir.zip" "$dir"
           (cd dist && sha256sum -- * > SHA256SUMS)
           cat dist/SHA256SUMS
-      - name: Create draft release
+      - name: Attach to the tag's release, or create a draft
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          # A release made on GitHub for a new tag exists before this job runs:
+          # add the files to it rather than creating a second release.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+            echo "Attached to the existing release for $TAG."
+            exit 0
+          fi
           prerelease=()
           case "$TAG" in *-*) prerelease=(--prerelease) ;; esac
           gh release create "$TAG" dist/* \

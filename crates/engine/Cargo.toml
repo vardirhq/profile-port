@@ -1,13 +1,13 @@
 [package]
 name = "profileport-engine"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 publish.workspace = true
 description = "ProfilePort export / restore engine"
 
 [dependencies]
 blake3 = "1.8.7"
-profileport-package = { version = "0.1.0", path = "../package" }
+profileport-package = { path = "../package" }
 thiserror = "2.0.21"
 
 [dev-dependencies]

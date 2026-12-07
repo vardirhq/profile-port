@@ -63,10 +63,13 @@ macOS arm64 CLI, and both Windows x64 executables.
 
 ## Releases
 
-`.github/workflows/release.yml` runs when a tag starting with `v` is pushed.
-It checks that the tag matches the `profileport-cli` and `profileport-desktop`
-versions in their `Cargo.toml` (tag `v0.2.0` needs version `0.2.0`), runs the
-whole CI workflow above, and then creates a **draft** GitHub Release with:
+`.github/workflows/release.yml` runs when a tag starting with `v` is pushed,
+including a tag that GitHub creates when you publish a release for a new tag.
+It checks that the tag matches the workspace version, `version` under
+`[workspace.package]` in the root `Cargo.toml`, which every crate inherits
+(tag `v0.2.0` needs version `0.2.0`). Then it runs the whole CI workflow
+above and attaches these files to the release for that tag. If there is no
+release for the tag, it creates a **draft** one:
 
 | File | Contents |
 |---|---|
@@ -75,7 +78,8 @@ whole CI workflow above, and then creates a **draft** GitHub Release with:
 | `profileport-<tag>-macos-arm64.tar.gz` | `profileport-cli` for Apple silicon |
 | `SHA256SUMS` | SHA-256 of the three archives |
 
-To release, bump the versions, merge to `main`, then tag that commit and push
+To release, bump that one version (and run a build so `Cargo.lock` follows),
+merge to `main`, then tag that commit and push
 the tag:
 
 ```sh
@@ -84,6 +88,12 @@ git tag v0.2.0 && git push origin v0.2.0
 
 A tag with a hyphen (`v0.2.0-rc.1`) is marked as a pre-release. The draft is
 not visible to others until someone reviews it on GitHub and publishes it.
+
+You can also create the release on GitHub first (Releases → Draft a new
+release, with a new `v*` tag on `main`). The files are added to that release
+when the workflow finishes, about 15–20 minutes later. If it is already
+published, they are public as soon as they are added, before anyone has
+checked them.
 
 Not done yet: code signing (Windows SmartScreen will warn), macOS
 notarization (Gatekeeper will block the binary until it is allowed), an
