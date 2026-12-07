@@ -64,9 +64,10 @@ macOS arm64 CLI, and both Windows x64 executables.
 ## Releases
 
 `.github/workflows/release.yml` runs when a tag starting with `v` is pushed.
-It checks that the tag matches the `profileport-cli` and `profileport-desktop`
-versions in their `Cargo.toml` (tag `v0.2.0` needs version `0.2.0`), runs the
-whole CI workflow above, and then creates a **draft** GitHub Release with:
+It checks that the tag matches the workspace version, `version` under
+`[workspace.package]` in the root `Cargo.toml`, which every crate inherits
+(tag `v0.2.0` needs version `0.2.0`). Then it runs the whole CI workflow
+above and creates a **draft** GitHub Release with:
 
 | File | Contents |
 |---|---|
@@ -75,7 +76,8 @@ whole CI workflow above, and then creates a **draft** GitHub Release with:
 | `profileport-<tag>-macos-arm64.tar.gz` | `profileport-cli` for Apple silicon |
 | `SHA256SUMS` | SHA-256 of the three archives |
 
-To release, bump the versions, merge to `main`, then tag that commit and push
+To release, bump that one version (and run a build so `Cargo.lock` follows),
+merge to `main`, then tag that commit and push
 the tag:
 
 ```sh

@@ -35,7 +35,7 @@ jobs:
             have=$(cargo metadata --no-deps --format-version 1 \
               | jq -r --arg n "$crate" '.packages[] | select(.name == $n) | .version')
             if [ "$have" != "$want" ]; then
-              echo "::error::Tag $TAG does not match $crate version $have. Bump the version in Cargo.toml or fix the tag."
+              echo "::error::Tag $TAG does not match $crate version $have. Set version under [workspace.package] in the root Cargo.toml, or fix the tag."
               failed=1
             fi
           done

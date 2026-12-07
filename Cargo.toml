@@ -3,6 +3,8 @@ resolver = "2"
 members = ["apps/desktop", "apps/cli", "crates/package", "crates/engine"]
 
 [workspace.package]
+# The one version for every crate. release.yml checks a v* tag against it.
+version = "0.1.0"
 edition = "2021"
 license = "UNLICENSED"
 publish = false

@@ -50,7 +50,8 @@ CI (`.github/workflows/ci.yml`):
 | Windows | Tests excluding desktop, `cargo test -p profileport-desktop`, release CLI + desktop builds, `windows-smoke.ps1` |
 
 `.github/workflows/release.yml` runs on `v*` tags: it checks the tag equals
-the `profileport-cli` and `profileport-desktop` versions, calls `ci.yml`
+the workspace version (`[workspace.package]` in the root `Cargo.toml`, which
+every crate inherits with `version.workspace = true`), calls `ci.yml`
 (which has `workflow_call` for this), and puts the uploaded binaries plus
 `SHA256SUMS` into a draft GitHub Release. Keep the artifact names in `ci.yml`
 in step with the `publish` job. Nothing is code-signed.
